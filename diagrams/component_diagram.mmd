@@ -1,0 +1,42 @@
+graph TD
+    A[index.tsx] --> B(App.tsx)
+
+    subgraph Komponenty UI
+        B --> C1(TerminalOutput.tsx)
+        B --> C2(EnergyBar.tsx)
+        B --> C3(MiniMap.tsx)
+        B --> C4(SystemLogs.tsx)
+        B --> C5(DiagnosticForm.tsx)
+        B --> C6(EffectOverlay.tsx)
+        B --> C7(ReactiveBackground.tsx)
+        B --> C8(UplinkIndicator.tsx)
+    end
+
+    subgraph Usługi
+        B --- S1(geminiService.ts)
+        B --- S2(turnManager.ts)
+        B --- S3(audioService.ts)
+        C5 --- S4(dataStoreService.ts)
+        C3 --- S5(taskSelector.ts)
+        S2 --- S1
+        S2 --- S5
+        S5 --- S6(mathDatabase.ts)
+        C7 --- S3
+    end
+
+    style A fill:#f9f,stroke:#333,stroke-width:2px
+    style B fill:#bbf,stroke:#333,stroke-width:2px
+    style C1 fill:#ccf,stroke:#333,stroke-width:1px
+    style C2 fill:#ccf,stroke:#333,stroke-width:1px
+    style C3 fill:#ccf,stroke:#333,stroke-width:1px
+    style C4 fill:#ccf,stroke:#333,stroke-width:1px
+    style C5 fill:#ccf,stroke:#333,stroke-width:1px
+    style C6 fill:#ccf,stroke:#333,stroke-width:1px
+    style C7 fill:#ccf,stroke:#333,stroke-width:1px
+    style C8 fill:#ccf,stroke:#333,stroke-width:1px
+    style S1 fill:#fcf,stroke:#333,stroke-width:1px
+    style S2 fill:#fcf,stroke:#333,stroke-width:1px
+    style S3 fill:#fcf,stroke:#333,stroke-width:1px
+    style S4 fill:#fcf,stroke:#333,stroke-width:1px
+    style S5 fill:#fcf,stroke:#333,stroke-width:1px
+    style S6 fill:#fcf,stroke:#333,stroke-width:1px

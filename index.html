@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Operacja Delta: Cyfrowy Labirynt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="animations.css">
+    <style>
+      body {
+        background-color: #010409;
+        color: #f8fafc;
+        font-family: 'Fira Code', monospace;
+        margin: 0;
+        overflow: hidden;
+        position: relative;
+      }
+      
+      /* CRT Screen Effect */
+      body::before {
+        content: " ";
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        right: 0;
+        background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                    linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+        z-index: 2000;
+        background-size: 100% 2px, 3px 100%;
+        pointer-events: none;
+        opacity: 0.6;
+      }
+
+      /* Moving Scanline Overlay */
+      body::after {
+        content: " ";
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        right: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(18, 16, 16, 0) 0%,
+          rgba(0, 255, 255, 0.05) 50%,
+          rgba(18, 16, 16, 0) 100%
+        );
+        z-index: 2001;
+        pointer-events: none;
+        animation: global-scanline 8s linear infinite;
+        opacity: 0.3;
+      }
+
+      /* Screen Grain / Static */
+      .crt-grain {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background-image: url("https://upload.wikimedia.org/wikipedia/commons/7/76/1k_Noise_Texture.png");
+        opacity: 0.04;
+        z-index: 1999;
+        pointer-events: none;
+        animation: grain 0.5s steps(1) infinite;
+      }
+
+      @keyframes global-scanline {
+        0% { transform: translateY(-100%); }
+        100% { transform: translateY(100%); }
+      }
+
+      @keyframes grain {
+        0%, 100% { transform: translate(0, 0); }
+        10% { transform: translate(-5%, -10%); }
+        30% { transform: translate(3%, -5%); }
+        50% { transform: translate(12%, 9%); }
+        70% { transform: translate(-3%, 7%); }
+        90% { transform: translate(10%, 10%); }
+      }
+
+      @keyframes power-flicker {
+        0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% { opacity: 1; filter: brightness(1); }
+        20% { opacity: 0.8; filter: brightness(0.7); }
+        21.999% { opacity: 1; filter: brightness(1); }
+        63% { opacity: 0.7; filter: brightness(0.5); }
+        63.999% { opacity: 1; filter: brightness(1.2); }
+        65% { opacity: 0.9; filter: brightness(0.8); }
+        69.999% { opacity: 1; filter: brightness(1); }
+      }
+
+      .flicker-container {
+        animation: power-flicker 8s linear infinite;
+      }
+
+      .font-orbitron { font-family: 'Orbitron', sans-serif; }
+      .font-fira { font-family: 'Fira Code', monospace; }
+      
+      .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #06b6d4; border-radius: 2px; }
+      
+      @keyframes flow-line {
+        0% { stroke-dashoffset: 100; }
+        100% { stroke-dashoffset: 0; }
+      }
+      .animate-flow { 
+        stroke-dasharray: 10;
+        animation: flow-line 2s linear infinite; 
+      }
+
+      /* Star Wars Crawl Effect for Tooltips */
+      @keyframes star-wars-crawl {
+        0% { transform: translateY(100%) rotateX(25deg); opacity: 0; }
+        10% { opacity: 1; }
+        90% { opacity: 1; }
+        100% { transform: translateY(-150%) rotateX(35deg); opacity: 0; }
+      }
+      .star-wars-container {
+        perspective: 150px;
+        overflow: hidden;
+      }
+      .star-wars-crawl {
+        transform-origin: 50% 100%;
+        animation: star-wars-crawl 10s linear infinite;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.37.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div class="crt-grain"></div>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

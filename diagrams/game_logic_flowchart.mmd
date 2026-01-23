@@ -1,0 +1,85 @@
+graph TD
+    A[Start App (index.tsx)] --> B(App.tsx Mounts)
+    B --> C{useEffect: startGame}
+
+    subgraph Inicjalizacja Gry
+        C --> D[audioService.startAmbient()]
+        D --> E{checkApiConnectivity()}
+        E -- API Online --> F[turnManager.setApiOnline(true)]
+        E -- API Offline/Error --> G[turnManager.setApiOnline(false)]
+        F --> H[turnManager.fetchNextTurn (initial)]
+        G --> H
+        H --> I[Update GameState (initial turn)]
+        I --> J[prefetchNextTurn]
+        J --> K[turnManager.fetchNextTurn (prefetch)]
+        K --> L[Set bufferedTurn]
+    end
+
+    subgraph Akcja Gracza (handleAction)
+        M[User Submits Input] --> N{Validate Input & Game State}
+        N -- Invalid --> M
+        N -- Valid --> O[Determine if Answer Correct]
+        O -- Correct --> P[audioService.playSuccess()]
+        O -- Correct --> Q[Update GameState: score, difficulty, consecutiveCorrect]
+        O -- Incorrect --> R[audioService.playError()]
+        O -- Incorrect --> S[Update GameState: hp, difficulty, consecutiveCorrect]
+        Q --> T{Check HP <= 0}
+        S --> T
+        T -- HP > 0 --> U{Buffered Turn Available?}
+        T -- HP <= 0 --> V[Game Over Logic: fetch FINAL_DIAGNOSTIC_REPORT]
+        V --> W[Update GameState: isGameOver, diagnosticFeedback]
+        U -- Yes --> X[Use bufferedTurn]
+        U -- No --> Y[turnManager.fetchNextTurn (new turn)]
+        X --> Z[Update GameState: history, hp, score, difficulty, isVictory, diagnosticFeedback, usedTaskIds]
+        Y --> Z
+        Z --> J
+    end
+
+    subgraph Renderowanie UI
+        Z --> R1(TerminalOutput: displays history)
+        Z --> R2(EnergyBar: displays hp)
+        Z --> R3(MiniMap: displays category progress)
+        Z --> R4(SystemLogs: displays logs)
+        Z --> R5(UplinkIndicator: displays API status)
+        Z --> R6(EffectOverlay: displays loading/success/error)
+        Z --> R7(ReactiveBackground: reacts to audio)
+        W --> R5
+        W --> R6
+        W --> R7
+        W --> R8(DiagnosticForm: displays final report)
+    end
+
+    style A fill:#f9f,stroke:#333,stroke-width:2px
+    style B fill:#bbf,stroke:#333,stroke-width:2px
+    style C fill:#bbf,stroke:#333,stroke-width:2px
+    style D fill:#ccf,stroke:#333,stroke-width:1px
+    style E fill:#ccf,stroke:#333,stroke-width:1px
+    style F fill:#ccf,stroke:#333,stroke-width:1px
+    style G fill:#ccf,stroke:#333,stroke-width:1px
+    style H fill:#ccf,stroke:#333,stroke-width:1px
+    style I fill:#ccf,stroke:#333,stroke-width:1px
+    style J fill:#ccf,stroke:#333,stroke-width:1px
+    style K fill:#ccf,stroke:#333,stroke-width:1px
+    style L fill:#ccf,stroke:#333,stroke-width:1px
+    style M fill:#bbf,stroke:#333,stroke-width:2px
+    style N fill:#bbf,stroke:#333,stroke-width:2px
+    style O fill:#ccf,stroke:#333,stroke-width:1px
+    style P fill:#ccf,stroke:#333,stroke-width:1px
+    style Q fill:#ccf,stroke:#333,stroke-width:1px
+    style R fill:#ccf,stroke:#333,stroke-width:1px
+    style S fill:#ccf,stroke:#333,stroke-width:1px
+    style T fill:#bbf,stroke:#333,stroke-width:2px
+    style U fill:#bbf,stroke:#333,stroke-width:2px
+    style V fill:#ccf,stroke:#333,stroke-width:1px
+    style W fill:#ccf,stroke:#333,stroke-width:1px
+    style X fill:#ccf,stroke:#333,stroke-width:1px
+    style Y fill:#ccf,stroke:#333,stroke-width:1px
+    style Z fill:#ccf,stroke:#333,stroke-width:1px
+    style R1 fill:#ddf,stroke:#333,stroke-width:1px
+    style R2 fill:#ddf,stroke:#333,stroke-width:1px
+    style R3 fill:#ddf,stroke:#333,stroke-width:1px
+    style R4 fill:#ddf,stroke:#333,stroke-width:1px
+    style R5 fill:#ddf,stroke:#333,stroke-width:1px
+    style R6 fill:#ddf,stroke:#333,stroke-width:1px
+    style R7 fill:#ddf,stroke:#333,stroke-width:1px
+    style R8 fill:#ddf,stroke:#333,stroke-width:1px

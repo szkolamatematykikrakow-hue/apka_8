@@ -1,0 +1,127 @@
+
+import React, { useEffect, useRef } from 'react';
+import { audioService } from '../services/audioService';
+
+const ReactiveBackground: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animationFrameId: number;
+    let particles: Particle[] = [];
+
+    class Particle {
+      x: number; y: number; size: number; speedX: number; speedY: number; color: string;
+      constructor() {
+        this.x = Math.random() * canvas!.width;
+        this.y = Math.random() * canvas!.height;
+        this.size = Math.random() * 2 + 0.5;
+        this.speedX = (Math.random() - 0.5) * 0.4;
+        this.speedY = (Math.random() - 0.5) * 0.4;
+        this.color = Math.random() > 0.8 ? '#06b6d4' : '#0a192f';
+      }
+      update(intensity: number) {
+        // Cząsteczki przyspieszają i "drżą" przy większej głośności
+        this.x += this.speedX * (1 + intensity * 15);
+        this.y += this.speedY * (1 + intensity * 15);
+        
+        if (intensity > 0.5) {
+          this.x += (Math.random() - 0.5) * intensity * 10;
+          this.y += (Math.random() - 0.5) * intensity * 10;
+        }
+
+        if (this.x > canvas!.width) this.x = 0;
+        if (this.x < 0) this.x = canvas!.width;
+        if (this.y > canvas!.height) this.y = 0;
+        if (this.y < 0) this.y = canvas!.height;
+      }
+      draw(intensity: number) {
+        if (!ctx) return;
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = intensity * 25;
+        ctx.shadowColor = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size + intensity * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      particles = Array.from({ length: 120 }, () => new Particle());
+    };
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    const drawGlitchLines = (intensity: number) => {
+      if (intensity < 0.1) return;
+      ctx.strokeStyle = `rgba(6, 182, 212, ${intensity * 0.3})`;
+      ctx.lineWidth = intensity * 2;
+      
+      for (let i = 0; i < 5; i++) {
+        const y = Math.random() * canvas.height;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y + (Math.random() - 0.5) * 50);
+        ctx.stroke();
+      }
+    };
+
+    const drawGrid = (intensity: number) => {
+      const step = 40;
+      ctx.strokeStyle = `rgba(6, 182, 212, ${0.05 + intensity * 0.1})`;
+      ctx.lineWidth = 0.5;
+      
+      ctx.beginPath();
+      for (let x = 0; x < canvas.width; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+      }
+      for (let y = 0; y < canvas.height; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+      }
+      ctx.stroke();
+    };
+
+    const render = () => {
+      // Bardziej "cyfrowe" czyszczenie z delikatnym ghostingiem
+      ctx.fillStyle = 'rgba(1, 2, 8, 0.15)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      const intensity = audioService.getVolumeIntensity();
+      
+      drawGrid(intensity);
+      drawGlitchLines(intensity);
+
+      particles.forEach(p => {
+        p.update(intensity);
+        p.draw(intensity);
+      });
+
+      // Efekt skanowania reagujący na dźwięk
+      if (intensity > 0.05) {
+        ctx.fillStyle = `rgba(6, 182, 212, ${intensity * 0.05})`;
+        ctx.fillRect(0, (Date.now() / 10) % canvas.height, canvas.width, 2 + intensity * 20);
+      }
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+    return () => {
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0 opacity-60" />;
+};
+
+export default ReactiveBackground;
