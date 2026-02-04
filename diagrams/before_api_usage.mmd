@@ -1,0 +1,24 @@
+flowchart TB
+  %% Before: Vite build bakes VITE_* key into the client bundle which calls Gemini directly (unsafe)
+  subgraph DevEnv[Development]
+    EnvVITE[".env (VITE_GEMINI_KEY) - used by Vite"]
+    Vite["Vite build"]
+    Bundle["JS bundle (contains VITE_GEMINI_KEY) - public"]
+  end
+
+  subgraph Frontend[Browser]
+    App["App / UI"]
+    GS["services/geminiService.ts -> instantiates GoogleGenAI with VITE key"]
+  end
+
+  subgraph AI[External]
+    Gemini["Gemini API"]
+  end
+
+  EnvVITE --> Vite --> Bundle --> App
+  App --> GS -- "calls directly using embedded key" --> Gemini
+  GS --> LocalDB["LOCAL_DATABASE fallback"]
+
+  classDef danger fill:#f8d7da,stroke:#d9534f;
+  class Bundle danger
+  %% Risk: Key is included in public bundle and can be leaked (unsafe)

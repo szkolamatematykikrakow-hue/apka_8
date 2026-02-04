@@ -1,0 +1,35 @@
+flowchart TB
+  %% Current API usage flow in the app
+  subgraph Client[Browser / Frontend]
+    UI["App / UI Components"]
+    TM[turnManager.ts]
+    DS[dataStoreService.ts]
+  end
+
+  subgraph Services[In-Frontend Services]
+    GS["geminiService.ts - reads VITE_API_KEY [exposed in bundle]"]
+    LocalDB[LOCAL_DATABASE_fallback]
+    TaskSelector[selectUniqueTask]
+  end
+
+  subgraph Google[Google GenAI / Gemini]
+    GG[GoogleGenAI]
+    GeminiAPI[Gemini API]
+  end
+
+  UI -->|calls| TM
+  TM -->|calls| GS
+  GS -->|instantiates| GG
+  GG -->|HTTP| GeminiAPI
+
+  GS --> LocalDB
+  TM --> TaskSelector
+
+  TM -->|request image/speech| GS
+  GS -->|generateImage/generateSpeech| GG
+  GG --> GeminiAPI
+  GS -->|returns text/image/speech| TM
+  TM -->|stores reports| DS
+  DS --> LocalStorage[localStorage]
+
+  %% Notes removed for clarity

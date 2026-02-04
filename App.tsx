@@ -26,6 +26,7 @@ const App: React.FC = () => {
   const [systemLogs, setSystemLogs] = useState<string[]>(["SYSTEM_BOOT: OS_DELTA_X"]);
   const [isSuccessFlash, setIsSuccessFlash] = useState(false);
   const [isErrorFlash, setIsErrorFlash] = useState(false);
+  const [isDamageFlash, setIsDamageFlash] = useState(false);
   
   const [bufferedTurn, setBufferedTurn] = useState<GameTurn | null>(null);
   const isPrefetchingRef = useRef(false);
@@ -160,6 +161,12 @@ const App: React.FC = () => {
     const newHp = isCorrect ? state.hp : state.hp - 1;
     const newScore = isCorrect ? state.score + 10 : state.score;
 
+    if (newHp < state.hp) {
+      audioService.playDamage();
+      setIsDamageFlash(true);
+      setTimeout(() => setIsDamageFlash(false), 1500);
+    }
+
     if (newHp <= 0) {
       setState(prev => ({ ...prev, history: newHistory, hp: 0, isLoading: true }));
       addLog("CRITICAL_SYSTEM_FAILURE: TERMINATING...");
@@ -225,7 +232,7 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[#010208] text-cyan-50 font-fira transition-all">
       <ReactiveBackground />
-      <EffectOverlay isSuccess={isSuccessFlash} isError={isErrorFlash} isLoading={state.isLoading} />
+      <EffectOverlay isSuccess={isSuccessFlash} isError={isErrorFlash} isLoading={state.isLoading} isDamage={isDamageFlash} />
       
       <div className={`w-full max-w-6xl h-[92vh] flex flex-col bg-slate-950/95 border-2 rounded-lg overflow-hidden relative z-10 flicker-container
         ${state.isGameOver ? 'border-red-600 shadow-2xl shadow-red-500/30' : 'border-cyan-500/40 shadow-xl shadow-cyan-500/10'}`}>

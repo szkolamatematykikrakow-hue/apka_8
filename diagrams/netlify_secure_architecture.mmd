@@ -1,0 +1,44 @@
+flowchart TB
+  %% Netlify secure architecture for Gemini API
+  subgraph Client
+    B[Browser / Użytkownik]
+  end
+
+  subgraph Frontend
+    FE[Vite React App]\n(no GEMINI_API_KEY here)
+  end
+
+  subgraph Netlify[Netlify Hosting]
+    FN[Netlify Function / Serverless Proxy]\n-- has access to --> ENV{GEMINI_API_KEY (env var)}
+    CDN[CDN / Hosting]
+  end
+
+  subgraph External
+    Gemini[Gemini API / Google GenAI]
+    Secrets[Cloud Secret Manager / GitHub Secrets]
+  end
+
+  B -->|HTTP(S) requests| FE
+  FE -->|Calls secure API endpoint| CDN --> FN
+  FN -->|Server-side request (with GEMINI_API_KEY)| Gemini
+  Gemini -->|Response| FN
+  FN -->|Response| FE
+  Secrets -->|Provisioning / CI| ENV
+
+  classDef envFill fill:#f9f,stroke:#333,stroke-width:1px
+  class ENV envFill
+  class FE fill:#efe,stroke:#333,stroke-width:1px
+  class FN fill:#ffefc6,stroke:#333,stroke-width:1px
+  class Gemini fill:#f2f2ff,stroke:#333,stroke-width:1px
+
+  %% Notes
+  note over FE,ENV
+    NIE: nie przechowuj GEMINI_API_KEY w zmiennych zaczynających się od VITE_ —
+    te wartości będa bundlowane i dostępne publicznie.
+  end
+
+  note right of Secrets
+    Rekomendacje:
+    - Trzymaj sekrety w Netlify Env / Secret Manager
+    - Ogranicz dostęp, rotuj klucze, monitoruj użycie
+  end

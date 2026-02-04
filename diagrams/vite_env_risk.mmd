@@ -1,0 +1,27 @@
+flowchart TB
+  %% VITE env in .env.local bakes secret into client bundle (unsafe)
+  subgraph Dev[Development]
+    Env[".env.local\nVITE_GEMINI_KEY=xxxxx"]
+    Vite["Vite build"]
+    Bundle["JS bundle (contains VITE_GEMINI_KEY) - public"]
+  end
+
+  subgraph Browser[Browser / Client]
+    App["App / UI"]
+    GS["geminiService -> uses VITE key directly"]
+  end
+
+  subgraph External[Gemini API]
+    Gemini["Gemini API (external)"]
+  end
+
+  Env --> Vite --> Bundle --> App
+  App --> GS -- "calls directly using embedded VITE key" --> Gemini
+  Bundle -.->|"Key is public (attacker can extract)"| Gemini
+  classDef danger fill:#f8d7da,stroke:#d9534f;
+  class Bundle danger
+
+  Desc["Opis:\n- Vite wbudowuje zmienne `VITE_*` w bundlu (publiczne)\n- Ryzyko: klucz może zostać wyekstrahowany i użyty przez atakującego\n- Skutki: wymaga rebuild/redeploy przy zmianie klucza"]
+  Bundle --> Desc
+
+  %% Note: This shows why VITE_* should not be used for secrets

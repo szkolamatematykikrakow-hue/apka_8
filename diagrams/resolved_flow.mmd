@@ -1,0 +1,29 @@
+flowchart TB
+  %% Co zrobiliśmy: poprawki które przywracają połączenie i zmniejszają ryzyko fallback
+  subgraph Dev[Frontend / Browser]
+    App["Aplikacja (UI)"]
+    GS["services/geminiService.ts -> fetch(proxy URL)"]
+  end
+
+  subgraph Proxy[Local proxy / Netlify Function]
+    LP["Local proxy (node)\n- ładuje .env.local / env\n- automatyczny port scan (3456–3465)\n- zapis .local-proxy.url\n- CORS + preflight (OPTIONS)\n- retry z backoff przy 5xx/503\n- odczyt GEMINI_API_KEY z env"]
+    NF["Netlify Function (prod)\n- GEMINI_API_KEY w Netlify env"]
+  end
+
+  subgraph AI[Zewnętrzne API]
+    Gemini["Gemini API (model)"]
+  end
+
+  App --> GS
+  GS -->|"VITE_GEMINI_PROXY_URL lub .local-proxy.url"| LP
+  GS -->|"Prod -> /.netlify/functions/gemini-proxy"| NF
+  LP -->|"server-side request"| Gemini
+  NF -->|"server-side request"| Gemini
+
+  Gemini -->|"OK: JSON"| LP
+  LP --> GS
+
+  classDef ok fill:#dff0d8,stroke:#3c763d;
+  class LP,NF ok
+
+  Note(["Korzyści: klucz w ENV (nigdy w bundle), CORS działa, krótkie przeciążenia są retryowane, prostsze debugowanie i łatwa rotacja klucza"])

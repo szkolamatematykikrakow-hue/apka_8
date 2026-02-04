@@ -1,0 +1,32 @@
+flowchart TB
+  %% Secure dev/prod pattern: secret kept server-side; frontend calls proxy
+  subgraph Dev[Local development]
+    EnvLocal[".env.local\nGEMINI_API_KEY=xxxxx (used by node proxy)"]
+    LocalProxy["Local proxy: node scripts/local-gemini-proxy.js\nhttp://localhost:3456/gemini-proxy"]
+    ViteEnv["Vite env: VITE_GEMINI_PROXY_URL=http://localhost:3456/gemini-proxy"]
+  end
+
+  subgraph Prod[Production]
+    Netlify["Netlify Function: /.netlify/functions/gemini-proxy\nGEMINI_API_KEY in Netlify env"]
+  end
+
+  subgraph Browser[Browser / Client]
+    App["App / UI"]
+    GS["geminiService -> fetch(proxy URL)"]
+  end
+
+  App --> GS
+  GS -->|"POST /generateTurn"| LocalProxy
+  GS -->|"POST /generateTurn"| Netlify
+  LocalProxy -.->|"uses GEMINI_API_KEY from .env.local (server)"| EnvLocal
+  Netlify -.->|"uses GEMINI_API_KEY from Netlify env (server)"| Netlify
+  LocalProxy -->|"server-side request"| Gemini["Gemini API"]
+  Netlify -->|"server-side request"| Gemini
+
+  Desc["Opis:\n- Klucz przechowywany wyłącznie po stronie serwera (Netlify lub lokalny proxy)\n- Zalety: brak wycieku klucza, łatwa rotacja, centralne logowanie i limitowanie requestów\n- Lokalny dev: ustaw `GEMINI_API_KEY` w `.env.local`, uruchom `npm run dev:proxy`, potem `npm run dev`"]
+  LocalProxy --> Desc
+  Netlify --> Desc
+
+  %% Advantages: key not in bundle, central logging, throttling, easier rotation
+  classDef ok fill:#dff0d8,stroke:#3c763d;
+  class LocalProxy,Netlify ok

@@ -68,7 +68,7 @@ const TerminalOutput: React.FC<TerminalOutputProps> = ({ history, isLoading }) =
                   <span className={`font-bold font-orbitron shrink-0 text-xs mt-1 ${turn.role === 'system' ? 'text-cyan-500' : 'text-pink-500'}`}>
                     [{turn.role === 'system' ? 'SYS' : 'CORE'}]:
                   </span>
-                  <div className="flex-1 bg-slate-900/40 p-4 rounded-r-md border-l border-cyan-500/20 backdrop-blur-sm">
+                  <div className="flex-1 bg-slate-900/40 p-4 rounded-r-md border-l border-cyan-500/20 backdrop-blur-sm animate-decrypt-content">
                     {turn.taskId && (
                       <div className="flex justify-between items-center mb-2 border-b border-cyan-500/10 pb-1">
                          <span className="text-[8px] font-orbitron text-cyan-600 tracking-widest">TASK_ID: {turn.taskId}</span>
@@ -109,11 +109,12 @@ const TerminalOutput: React.FC<TerminalOutputProps> = ({ history, isLoading }) =
           100% { filter: blur(0); opacity: 1; }
         }
         .animate-sharpen-fast { animation: sharpenFast 0.6s ease-out forwards; }
-        @keyframes decryptFast {
-          0% { clip-path: inset(0 100% 0 0); opacity: 0; }
-          100% { clip-path: inset(0 0 0 0); opacity: 1; }
+        @keyframes decryptContent {
+          0% { clip-path: inset(0 100% 0 0); opacity: 0; transform: translateX(-20px); }
+          50% { opacity: 0.5; }
+          100% { clip-path: inset(0 0 0 0); opacity: 1; transform: translateX(0); }
         }
-        .animate-decrypt-fast { animation: decryptFast 0.8s ease-out forwards; animation-delay: 0.2s; }
+        .animate-decrypt-content { animation: decryptContent 1.2s ease-out forwards; }
       `}</style>
     </div>
   );

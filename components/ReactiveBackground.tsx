@@ -90,6 +90,21 @@ const ReactiveBackground: React.FC = () => {
       ctx.stroke();
     };
 
+    const drawGrain = (intensity: number) => {
+      const imageData = ctx.createImageData(canvas.width, canvas.height);
+      const data = imageData.data;
+      
+      for (let i = 0; i < data.length; i += 4) {
+        const noise = (Math.random() - 0.5) * (0.5 + intensity * 2);
+        data[i] = 255; // R
+        data[i + 1] = 255; // G
+        data[i + 2] = 255; // B
+        data[i + 3] = Math.abs(noise) * 10; // Alpha
+      }
+      
+      ctx.putImageData(imageData, 0, 0);
+    };
+
     const render = () => {
       // Bardziej "cyfrowe" czyszczenie z delikatnym ghostingiem
       ctx.fillStyle = 'rgba(1, 2, 8, 0.15)';
@@ -97,20 +112,57 @@ const ReactiveBackground: React.FC = () => {
       
       const intensity = audioService.getVolumeIntensity();
       
+      // Globalny flicker - symulacja niestabilnego zasilania
+      const flicker = Math.random() > 0.98 ? 0.7 + Math.random() * 0.3 : 1;
+      ctx.globalAlpha = flicker;
+      
       drawGrid(intensity);
       drawGlitchLines(intensity);
 
+      // RGB shift dla cząsteczek - imitacja starego monitora
       particles.forEach(p => {
         p.update(intensity);
+        
+        // Rysuj czerwony kanał z przesunięciem
+        ctx.save();
+        ctx.translate(2, 0);
+        ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
+        ctx.shadowBlur = intensity * 25;
+        ctx.shadowColor = '#ff0000';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size + intensity * 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        
+        // Zielony kanał
+        ctx.save();
+        ctx.translate(-1, 1);
+        ctx.fillStyle = 'rgba(0, 255, 0, 0.3)';
+        ctx.shadowBlur = intensity * 25;
+        ctx.shadowColor = '#00ff00';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size + intensity * 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        
+        // Niebieski kanał (normalny)
         p.draw(intensity);
       });
 
-      // Efekt skanowania reagujący na dźwięk
-      if (intensity > 0.05) {
-        ctx.fillStyle = `rgba(6, 182, 212, ${intensity * 0.05})`;
-        ctx.fillRect(0, (Date.now() / 10) % canvas.height, canvas.width, 2 + intensity * 20);
-      }
+      // Dynamiczne zakłócenia (grain) - szum
+      drawGrain(intensity);
 
+      // Efekt skanowania reagujący na dźwięk - ruchoma linia skanowania
+      ctx.fillStyle = `rgba(6, 182, 212, ${intensity * 0.1})`;
+      const scanY = (Date.now() / 20) % canvas.height;
+      ctx.fillRect(0, scanY, canvas.width, 3 + intensity * 10);
+      
+      // Dodatkowa linia skanowania dla CRT efektu
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.05 + intensity * 0.05})`;
+      ctx.fillRect(0, (scanY + 50) % canvas.height, canvas.width, 1);
+
+      ctx.globalAlpha = 1; // Reset alpha
+      
       animationFrameId = requestAnimationFrame(render);
     };
 

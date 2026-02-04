@@ -1,0 +1,29 @@
+flowchart TB
+  %% Co się stało: kiedy aplikacja przeszła w LOCAL_FALLBACK
+  subgraph Browser[Przeglądarka]
+    App["Aplikacja (UI)"]
+    GS["services/geminiService.ts"]
+  end
+
+  subgraph Local[Środowisko lokalne / serwer]
+    Proxy["Lokalny proxy (node) lub Netlify Function"]
+    Gemini["Gemini API (zewnętrzne)"]
+  end
+
+  App --> GS
+  GS -->|"POST -> VITE_GEMINI_PROXY_URL (np. http://localhost:3456/gemini-proxy)"| Proxy
+
+  Proxy -- "brak odpowiedzi (proxy nie działa)" --> LocalDB["LOCAL_DATABASE (fallback)"]
+  Proxy -- "błąd 5xx / 503 model overloaded" --> LocalDB
+  Proxy -- "CORS preflight zablokowany" -.-> LocalDB
+
+  Proxy -->|"OK"| Gemini
+  Gemini -->|"OK: zwraca JSON"| Proxy
+  Proxy --> GS
+
+  classDef warn fill:#fff3cd,stroke:#f0ad4e;
+  class LocalDB warn
+
+  %% Krótkie podsumowanie
+  Note(["Dlaczego: brak działającego proxy / przeciążenie modelu / brak CORS -> aplikacja używa lokalnej bazy zamiast zdalnego Gemini (LOCAL_FALLBACK)"])
+  LocalDB --> Note

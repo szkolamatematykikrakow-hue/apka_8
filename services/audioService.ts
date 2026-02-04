@@ -45,6 +45,75 @@ class AudioService {
     }
   }
 
+  private soundsManifest: Record<string, string[]> | null = null;
+
+  private async loadManifest() {
+    if (this.soundsManifest !== null) return;
+    try {
+      const resp = await fetch('/sounds/manifest.json');
+      if (!resp.ok) { this.soundsManifest = {}; return; }
+      const json = await resp.json();
+      this.soundsManifest = json;
+    } catch (e) {
+      this.soundsManifest = {};
+    }
+  }
+
+  // Try to play a local static audio file from /sounds by logical name or filename.
+  // Looks up `public/sounds/manifest.json` (if present) to map logical keys to real filenames,
+  // falls back to common filename guesses (e.g., name.mp3). Returns true if playback started.
+  async playLocal(name: string, volume = 1) {
+    try {
+      await this.loadManifest();
+
+      const candidates: string[] = [];
+
+      // If caller passed a filename (contains an extension), try it first
+      if (/\.[a-z0-9]{2,4}$/i.test(name)) {
+        candidates.push(name);
+      } else {
+        // exact key in manifest
+        if (this.soundsManifest && this.soundsManifest[name]) {
+          candidates.push(...this.soundsManifest[name]);
+        }
+        // substring matching against all manifest filenames (case-insensitive)
+        if (this.soundsManifest) {
+          const lower = name.toLowerCase();
+          for (const arr of Object.values(this.soundsManifest)) {
+            for (const fname of arr) {
+              if (fname.toLowerCase().includes(lower) && !candidates.includes(fname)) {
+                candidates.push(fname);
+              }
+            }
+          }
+        }
+        // Common fallback guesses
+        candidates.push(`${name}.mp3`, `${name}.wav`, `${name}.ogg`);
+      }
+
+      for (const cand of candidates) {
+        // encode filename to handle spaces and special characters
+        const encoded = encodeURIComponent(cand).replace(/%2F/g, '/');
+        const url = `/sounds/${encoded}`;
+        try {
+          const resp = await fetch(url, { method: 'HEAD' });
+          if (!resp.ok) continue;
+          const audio = new Audio(url);
+          audio.volume = Math.min(Math.max(volume, 0), 1);
+          audio.play().catch(() => {});
+          return true;
+        } catch (e) {
+          // try next candidate
+          continue;
+        }
+      }
+
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
   getVolumeIntensity(): number {
     if (!this.analyser) return 0;
     this.analyser.getByteFrequencyData(this.freqData);
@@ -53,26 +122,81 @@ class AudioService {
     return sum / (this.freqData.length * 255);
   }
 
-  playSuccess() {
+  async playSuccess() {
+    // Try local file first (logical key -> manifest lookup)
+    const played = await this.playLocal('success', 0.9);
+    if (played) return;
+
+    // Fallback to synth if local file not found
     this.init();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
-      const osc = this.ctx!.createOscillator();
-      const gain = this.ctx!.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + (i * 0.05));
-      gain.gain.setValueAtTime(0, now + (i * 0.05));
-      gain.gain.linearRampToValueAtTime(0.1, now + (i * 0.05) + 0.01);
-      gain.gain.linearRampToValueAtTime(0, now + (i * 0.05) + 0.1);
-      osc.connect(gain);
-      gain.connect(this.analyser!);
-      osc.start(now + (i * 0.05));
-      osc.stop(now + (i * 0.05) + 0.1);
-    });
+
+    const bassOsc = this.ctx.createOscillator();
+    const bassGain = this.ctx.createGain();
+    const bassFilter = this.ctx.createBiquadFilter();
+    bassOsc.type = 'sawtooth';
+    bassOsc.frequency.setValueAtTime(40, now);
+    bassOsc.frequency.linearRampToValueAtTime(60, now + 6.0);
+    bassGain.gain.setValueAtTime(0.15, now);
+    bassGain.gain.linearRampToValueAtTime(0.3, now + 1.5);
+    bassGain.gain.linearRampToValueAtTime(0.05, now + 6.0);
+    bassFilter.type = 'lowpass';
+    bassFilter.frequency.setValueAtTime(200, now);
+    bassFilter.Q.setValueAtTime(5, now);
+    bassOsc.connect(bassFilter);
+    bassFilter.connect(bassGain);
+    bassGain.connect(this.analyser!);
+    bassOsc.start(now);
+    bassOsc.stop(now + 6.0);
+
+    setTimeout(() => {
+      for (let i = 0; i < 8; i++) {
+        const impulseOsc = this.ctx!.createOscillator();
+        const impulseGain = this.ctx!.createGain();
+        impulseOsc.type = 'square';
+        impulseOsc.frequency.setValueAtTime(150 + Math.random() * 200, this.ctx!.currentTime);
+        impulseGain.gain.setValueAtTime(0.06, this.ctx!.currentTime);
+        impulseGain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 0.9);
+        impulseOsc.connect(impulseGain);
+        impulseGain.connect(this.analyser!);
+        impulseOsc.start();
+        impulseOsc.stop(this.ctx!.currentTime + 0.9);
+      }
+    }, 900);
+
+    setTimeout(() => {
+      const energyOsc = this.ctx!.createOscillator();
+      const energyGain = this.ctx!.createGain();
+      energyOsc.type = 'triangle';
+      energyOsc.frequency.setValueAtTime(1200, this.ctx!.currentTime);
+      energyOsc.frequency.linearRampToValueAtTime(800, this.ctx!.currentTime + 2.4);
+      energyGain.gain.setValueAtTime(0.08, this.ctx!.currentTime);
+      energyGain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 2.4);
+      energyOsc.connect(energyGain);
+      energyGain.connect(this.analyser!);
+      energyOsc.start();
+      energyOsc.stop(this.ctx!.currentTime + 2.4);
+    }, 3000);
+
+    setTimeout(() => {
+      const echoOsc = this.ctx!.createOscillator();
+      const echoGain = this.ctx!.createGain();
+      echoOsc.type = 'sine';
+      echoOsc.frequency.setValueAtTime(100, this.ctx!.currentTime);
+      echoGain.gain.setValueAtTime(0.1, this.ctx!.currentTime);
+      echoGain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 3.0);
+      echoOsc.connect(echoGain);
+      echoGain.connect(this.analyser!);
+      echoOsc.start();
+      echoOsc.stop(this.ctx!.currentTime + 3.0);
+    }, 4500);
   }
 
-  playError() {
+  async playError() {
+    const played = await this.playLocal('error', 0.9);
+    if (played) return;
+
     this.init();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -80,13 +204,14 @@ class AudioService {
     const gain = this.ctx.createGain();
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(100, now);
-    osc.frequency.linearRampToValueAtTime(40, now + 0.4);
+    // 3x longer duration
+    osc.frequency.linearRampToValueAtTime(40, now + 1.2);
     gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
     osc.connect(gain);
     gain.connect(this.analyser!);
     osc.start();
-    osc.stop(now + 0.4);
+    osc.stop(now + 1.2);
   }
 
   stopSpeech() {
@@ -123,6 +248,62 @@ class AudioService {
 
   playCriticalDamage() {
     this.playError();
+  }
+
+  async playDamage() {
+    const played = await this.playLocal('damage', 0.9);
+    if (played) return;
+
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    
+    // Symulacja dźwięku zepsutej jarzeniówki: brzęczenie z migotaniem
+    const baseFreq = 80 + Math.random() * 40; // Losowa podstawowa częstotliwość
+    
+    // Główny oscylator dla brzęczenia
+    const buzzOsc = this.ctx.createOscillator();
+    const buzzGain = this.ctx.createGain();
+    buzzOsc.type = 'sawtooth';
+    buzzOsc.frequency.setValueAtTime(baseFreq, now);
+    
+    // Modulacja częstotliwości dla migotania (jak w jarzeniówce)
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(40 + Math.random() * 20, now); // Losowa częstotliwość migotania
+    lfoGain.gain.setValueAtTime(15 + Math.random() * 10, now); // Losowa głębokość modulacji
+    
+    lfo.connect(lfoGain);
+    lfoGain.connect(buzzOsc.frequency);
+    
+    buzzGain.gain.setValueAtTime(0.08 + Math.random() * 0.04, now);
+    buzzGain.gain.exponentialRampToValueAtTime(0.01, now + 1.0);
+    
+    buzzOsc.connect(buzzGain);
+    buzzGain.connect(this.analyser!);
+    
+    buzzOsc.start(now);
+    lfo.start(now);
+    buzzOsc.stop(now + 3.0);
+    lfo.stop(now + 3.0);
+    
+    // Dodatkowe trzaski jak w zepsutej jarzeniówce - losowa liczba
+    const crackleCount = 5 + Math.floor(Math.random() * 6);
+    setTimeout(() => {
+      for (let i = 0; i < crackleCount; i++) {
+        const crackleOsc = this.ctx!.createOscillator();
+        const crackleGain = this.ctx!.createGain();
+        crackleOsc.type = 'square';
+        crackleOsc.frequency.setValueAtTime(600 + Math.random() * 800, this.ctx!.currentTime);
+        crackleGain.gain.setValueAtTime(0.02 + Math.random() * 0.02, this.ctx!.currentTime);
+        crackleGain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 0.15);
+        crackleOsc.connect(crackleGain);
+        crackleGain.connect(this.analyser!);
+        crackleOsc.start();
+        crackleOsc.stop(this.ctx!.currentTime + 0.15);
+      }
+    }, 200 + Math.random() * 200);
   }
 }
 

@@ -39,11 +39,18 @@
 }
 
 .animate-pulse3Success {
-  animation: pulse3Success 3s ease-in-out forwards;
+  /* Display 3x longer */
+  animation: pulse3Success 9s ease-in-out forwards;
 }
 
 .animate-pulse3Error {
-  animation: pulse3Error 3s ease-in-out forwards;
+  /* Display 3x longer */
+  animation: pulse3Error 9s ease-in-out forwards;
+}
+
+/* Heavy shake animation for errors (3x longer than original) */
+.animate-heavyShake {
+  animation: heavyShake 1.2s ease-in-out infinite;
 }
 
 .animate-status-error {

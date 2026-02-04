@@ -1,0 +1,28 @@
+flowchart TB
+  %% After: Secure server-side proxy and optional local dev proxy with VITE_GEMINI_PROXY_URL
+  subgraph Server[Server / Dev]
+    Netlify["Netlify Function: /.netlify/functions/gemini-proxy"]
+    LocalProxy["Local dev proxy: node scripts/local-gemini-proxy.js (http://localhost:3456/gemini-proxy)"]
+    EnvServer["GEMINI_API_KEY stored in server env (Netlify or local .env)"]
+  end
+
+  subgraph Frontend[Browser]
+    App["App / UI"]
+    GS["services/geminiService.ts -> fetch(NETLIFY_ENDPOINT or VITE_GEMINI_PROXY_URL)"]
+  end
+
+  subgraph AI[External]
+    Gemini["Gemini API"]
+  end
+
+  App --> GS
+  GS -->|"POST /generateTurn"| Netlify
+  GS -->|"POST /generateTurn (dev override)"| LocalProxy
+  Netlify -.-> EnvServer
+  LocalProxy -.-> EnvServer
+  Netlify --> Gemini
+  LocalProxy --> Gemini
+
+  GS --> LocalDB["LOCAL_DATABASE fallback"]
+  %% In dev: set VITE_GEMINI_PROXY_URL to override proxy (e.g. http://localhost:3456/gemini-proxy)
+  %% GEMINI_API_KEY stays server-side and is not included in client bundle
