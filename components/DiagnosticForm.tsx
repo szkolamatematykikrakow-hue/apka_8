@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo, useRef } from 'react';
 import { dataStoreService } from '../services/dataStoreService';
+import { Analytics } from '../services/analytics';
 
 // Assume html2canvas is available globally from index.html
 declare var html2canvas: any;
@@ -211,6 +212,14 @@ const DiagnosticForm: React.FC<DiagnosticFormProps> = ({ score, diagnosticFeedba
           <p className="text-[9px] text-green-700 uppercase font-orbitron tracking-widest">Ekspert skontaktuje się z Tobą wkrótce.</p>
         </div>
       )}
+
+      <div className="mt-6 text-center text-xs text-slate-500">
+        <p>Śledź nas na social media:</p>
+        <div className="flex justify-center gap-4 mt-2">
+          <a href="https://www.tiktok.com/@your_profile" target="_blank" rel="noopener noreferrer" onClick={() => Analytics.trackClick('tiktok_link')} className="hover:text-cyan-400 transition-colors">TikTok</a>
+          <a href="https://github.com/your_username/your_repo" target="_blank" rel="noopener noreferrer" onClick={() => Analytics.trackClick('github_link')} className="hover:text-cyan-400 transition-colors">GitHub</a>
+        </div>
+      </div>
     </div>
   );
 };

@@ -12,6 +12,7 @@ import DiagnosticForm from './components/DiagnosticForm';
 import EffectOverlay from './components/EffectOverlay';
 import ReactiveBackground from './components/ReactiveBackground';
 import UplinkIndicator from './components/UplinkIndicator';
+import { Analytics } from './services/analytics';
 
 const App: React.FC = () => {
   const [state, setState] = useState<GameState>({
@@ -132,6 +133,15 @@ const App: React.FC = () => {
 
     const currentTurn = state.history[state.history.length - 1];
     const isCorrect = playerAction.replace(',', '.') === currentTurn.correctAnswer?.toString().replace(',', '.');
+    
+    // Analytics
+    if (currentTurn.category) {
+      if (isCorrect) {
+        Analytics.trackSuccess(currentTurn.category);
+      } else {
+        Analytics.trackFailure(currentTurn.category);
+      }
+    }
     
     const newHistory: GameTurn[] = [...state.history, { 
       role: 'user', 
