@@ -23,7 +23,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "concurrently": "^8.2.2",
     "dotenv": "^16.6.1",
-    "netlify-cli": "^23.15.0",
+    "netlify-cli": "^24.8.1",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }
